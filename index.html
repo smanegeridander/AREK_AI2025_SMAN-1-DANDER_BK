@@ -1,0 +1,242 @@
+<!doctype html>
+
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Game Wawasan Luas</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#06b6d4;--muted:#9ca3af;--good:#10b981;--bad:#ef4444}
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial}
+    body{margin:0;background:linear-gradient(180deg,#071226 0%, #0b1320 100%);color:#e6eef8;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+    .wrap{width:100%;max-width:900px}
+    header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+    .logo{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px}
+    h1{margin:0;font-size:20px}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.01));padding:18px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+    .meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .meta .left{display:flex;gap:12px;align-items:center}
+    .hearts{display:flex;gap:6px}
+    .heart{width:34px;height:34px;border-radius:6px;background:#2b2f36;display:flex;align-items:center;justify-content:center;font-size:18px}
+    .heart.cracked{background:linear-gradient(90deg,#3b3b3b,#1f1f1f);opacity:0.6}
+    .score{font-weight:700}
+    .question{font-size:18px;margin:12px 0}
+    .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    button.choice{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:12px;border-radius:10px;text-align:left;cursor:pointer}
+    button.choice:hover{transform:translateY(-3px)}
+    button.choice.correct{border-color:rgba(16,185,129,0.8);box-shadow:0 6px 18px rgba(16,185,129,0.08);}
+    button.choice.wrong{border-color:rgba(239,68,68,0.8);box-shadow:0 6px 18px rgba(239,68,68,0.06);}
+    .footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+    .tiny{font-size:12px;color:var(--muted)}
+    .next{background:var(--accent);border:none;padding:10px 14px;border-radius:10px;color:#04232b;font-weight:700;cursor:pointer}
+    .center{display:flex;justify-content:center;align-items:center}
+    .sticker{position:fixed;right:22px;bottom:22px;width:86px;height:86px;border-radius:12px;background:linear-gradient(135deg,#34d399,#06b6d4);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:34px;transform:scale(0);transition:transform .25s ease}
+    .sticker.show{transform:scale(1)}
+    .settings{display:flex;gap:8px;align-items:center}
+    .category-select, .start-btn{padding:8px;border-radius:8px}
+    .timer{font-weight:700}
+    @media(max-width:640px){.choices{grid-template-columns:1fr}.logo{width:48px;height:48px;font-size:14px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">W</div>
+      <div>
+        <h1>Game Wawasan Luas</h1>
+        <div class="tiny">Kuis singkat bahasa Indonesia — latihan wawasan umum</div>
+      </div>
+    </header><div class="card">
+  <div class="meta">
+    <div class="left">
+      <div class="hearts" id="hearts"></div>
+      <div class="tiny">Nyawa</div>
+    </div>
+    <div class="settings">
+      <select id="category" class="category-select">
+        <option value="acak">Acak (semua topik)</option>
+        <option value="sejarah">Sejarah</option>
+        <option value="sains">Sains</option>
+        <option value="geografi">Geografi</option>
+        <option value="budaya">Budaya</option>
+        <option value="teknologi">Teknologi</option>
+      </select>
+      <div class="timer tiny" id="timer">Waktu: --</div>
+      <button id="start" class="start-btn">Mulai</button>
+    </div>
+  </div>
+
+  <div id="gameArea">
+    <div class="score tiny">Skor: <span id="score">0</span></div>
+    <div class="question" id="question">Tekan "Mulai" untuk memulai kuis.</div>
+    <div class="choices" id="choices"></div>
+
+    <div class="footer">
+      <div class="tiny" id="progress">Soal: 0 / 10</div>
+      <div>
+        <button id="next" class="next" style="display:none">Lanjut</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sticker" id="sticker">✅</div>
+
+  </div>  <script>
+    // Data soal (bahasa Indonesia). Tambah sendiri jika mau.
+    const questionsBank = [
+      {q:"Siapakah proklamator Kemerdekaan Indonesia pada 17 Agustus 1945?",a:["Soekarno dan Hatta","Sukarno dan Sjahrir","Soeharto dan Hatta","Bung Tomo"],k:0,cat:"sejarah"},
+      {q:"Planet terdekat ke Matahari adalah...",a:["Bumi","Mars","Merkurius","Venus"],k:2,cat:"sains"},
+      {q:"Ibu kota provinsi Jawa Barat adalah...",a:["Bandung","Surabaya","Semarang","Yogyakarta"],k:0,cat:"geografi"},
+      {q:"Alat musik tradisional yang berasal dari Jawa dan terbuat dari logam disebut...",a:["Gamelan","Angklung","Sasando","Kecapi"],k:0,cat:"budaya"},
+      {q:"Proses mengubah air menjadi uap disebut...",a:["Kondensasi","Evaporasi","Presipitasi","Sublimasi"],k:1,cat:"sains"},
+      {q:"Sungai terpanjang di Indonesia adalah...",a:["Sungai Kapuas","Sungai Musi","Sungai Mahakam","Sungai Barito"],k:0,cat:"geografi"},
+      {q:"Sistem operasi yang paling umum digunakan di ponsel Android adalah...",a:["iOS","Windows","Android OS","Linux"],k:2,cat:"teknologi"},
+      {q:"Perdana Menteri Inggris yang sangat terkenal selama Perang Dunia II adalah...",a:["Winston Churchill","Margaret Thatcher","Tony Blair","Neville Chamberlain"],k:0,cat:"sejarah"},
+      {q:"Simbol kimia untuk air adalah...",a:["CO2","H2O","O2","NaCl"],k:1,cat:"sains"},
+      {q:"Pulau terbesar di Indonesia adalah...",a:["Sumatra","Kalimantan","Sulawesi","Jawa"],k:1,cat:"geografi"},
+      {q:"Alat transportasi tradisional yang khas di Bali disebut...",a:["Cikar","Dokar","Cidomo","Becak"],k:2,cat:"budaya"},
+      {q:"Internet Protocol versi 4 biasa disingkat...",a:["IPV6","IPV4","TCP","UDP"],k:1,cat:"teknologi"}
+    ];
+
+    // Game state
+    let livesMax = 5;
+    let lives = livesMax;
+    let score = 0;
+    let currentQ = null;
+    let asked = 0;
+    let totalQuestions = 10;
+    let availableQuestions = [];
+    let timerInterval = null;
+    let timePerQuestion = 20; // detik
+
+    const heartsEl = document.getElementById('hearts');
+    const scoreEl = document.getElementById('score');
+    const questionEl = document.getElementById('question');
+    const choicesEl = document.getElementById('choices');
+    const progressEl = document.getElementById('progress');
+    const nextBtn = document.getElementById('next');
+    const startBtn = document.getElementById('start');
+    const categorySel = document.getElementById('category');
+    const sticker = document.getElementById('sticker');
+    const timerEl = document.getElementById('timer');
+
+    function renderHearts(){
+      heartsEl.innerHTML = '';
+      for(let i=0;i<livesMax;i++){
+        const div = document.createElement('div');
+        div.className = 'heart'+(i<lives?'' : ' cracked');
+        div.innerHTML = i<lives? '💖' : '💔';
+        heartsEl.appendChild(div);
+      }
+    }
+
+    function startGame(){
+      lives = livesMax; score = 0; asked = 0;
+      scoreEl.textContent = score; progressEl.textContent = `Soal: 0 / ${totalQuestions}`;
+      const cat = categorySel.value;
+      availableQuestions = questionsBank.filter(q=> cat==='acak' ? true : q.cat===cat);
+      if(availableQuestions.length < totalQuestions) totalQuestions = Math.min(availableQuestions.length, 10);
+      shuffle(availableQuestions);
+      renderHearts();
+      nextQuestion();
+    }
+
+    function nextQuestion(){
+      clearTimer();
+      if(asked >= totalQuestions || lives<=0){
+        endGame(); return;
+      }
+      currentQ = availableQuestions[asked];
+      asked++;
+      scoreEl.textContent = score;
+      progressEl.textContent = `Soal: ${asked} / ${totalQuestions}`;
+      showQuestion(currentQ);
+      startTimer(timePerQuestion);
+    }
+
+    function showQuestion(q){
+      questionEl.textContent = q.q;
+      choicesEl.innerHTML = '';
+      q.a.forEach((choice,idx)=>{
+        const btn = document.createElement('button');
+        btn.className = 'choice';
+        btn.innerHTML = `<div style=\"font-weight:700;margin-bottom:6px\">${String.fromCharCode(65+idx)}.</div><div>${choice}</div>`;
+        btn.addEventListener('click', ()=> selectAnswer(idx,btn));
+        choicesEl.appendChild(btn);
+      });
+      nextBtn.style.display = 'none';
+    }
+
+    function selectAnswer(idx, btn){
+      disableChoices();
+      clearTimer();
+      const correct = (idx === currentQ.k);
+      if(correct){
+        btn.classList.add('correct');
+        score += 10; showSticker();
+      } else {
+        btn.classList.add('wrong');
+        // tunjukkan jawaban benar
+        const correctBtn = Array.from(choicesEl.children)[currentQ.k];
+        correctBtn.classList.add('correct');
+        lives = Math.max(0, lives-1);
+        renderHearts();
+      }
+      scoreEl.textContent = score;
+      nextBtn.style.display = 'inline-block';
+      if(lives<=0){
+        nextBtn.textContent = 'Lihat Hasil';
+      } else { nextBtn.textContent = 'Lanjut'; }
+    }
+
+    function disableChoices(){
+      Array.from(choicesEl.children).forEach(b=> b.disabled = true);
+    }
+
+    function enableChoices(){
+      Array.from(choicesEl.children).forEach(b=> b.disabled = false);
+    }
+
+    function endGame(){
+      clearTimer();
+      questionEl.textContent = `Permainan selesai! Skor akhir: ${score}`;
+      choicesEl.innerHTML = `<div class=\"tiny center\">Terima kasih sudah bermain. Tekan Mulai untuk main lagi.</div>`;
+      nextBtn.style.display = 'none';
+    }
+
+    function showSticker(){
+      sticker.classList.add('show');
+      setTimeout(()=> sticker.classList.remove('show'),900);
+    }
+
+    function startTimer(sec){
+      let t = sec; timerEl.textContent = `Waktu: ${t}s`;
+      timerInterval = setInterval(()=>{
+        t--; timerEl.textContent = `Waktu: ${t}s`;
+        if(t<=0){
+          clearInterval(timerInterval); timerInterval = null;
+          // waktu habis -> anggap salah
+          disableChoices();
+          const correctBtn = Array.from(choicesEl.children)[currentQ.k];
+          if(correctBtn) correctBtn.classList.add('correct');
+          lives = Math.max(0, lives-1); renderHearts();
+          nextBtn.style.display = 'inline-block';
+          nextBtn.textContent = lives<=0 ? 'Lihat Hasil' : 'Lanjut';
+        }
+      },1000);
+    }
+    function clearTimer(){ if(timerInterval) { clearInterval(timerInterval); timerInterval = null; timerEl.textContent = 'Waktu: --'; } }
+
+    nextBtn.addEventListener('click', ()=>{
+      if(asked >= totalQuestions || lives<=0){ endGame(); } else { nextQuestion(); }
+    });
+    startBtn.addEventListener('click', ()=> startGame());
+
+    // util
+    function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]] } }
+
+    // initial render
+    renderHearts();
+  </script></body>
+</html>
